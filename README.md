@@ -26,7 +26,7 @@ The theme follows the device setting. Dark mode is the same layout with the dark
 
 ## Features
 
-- **145 original questions** across the nine official domains (at least 16 each). Every item has one or more correct choices and a short explanation. These are not copied from a commercial bank.
+- **157 original questions** across the nine official domains (at least 16 each). Every item has one or more correct choices and a short explanation. These are not copied from a commercial bank.
 - **10-question rounds** filtered by exam, by domain, or mixed.
 - **Instant feedback** with the correct answer and the explanation.
 - **Confidence check** before the result: Guessing, Somewhat, or Sure. The progress screen compares those ratings with what actually happened and calls out answers that were marked Sure and missed.
@@ -93,9 +93,10 @@ Then open `http://127.0.0.1:3000/aplus-arcade/`.
 
 ## Tests
 
-`npm test` runs 25 tests:
+`npm test` runs 28 tests:
 
 - the whole question bank (unique ids, valid answers, explanations, every domain)
+- the field-networking lesson (Core 1 items, the retry queue, and saved progress)
 - round filters, the retry queue, and multi-select grading
 - XP, streaks, levels, badges, and corrupt save data
 - contrast of both themes

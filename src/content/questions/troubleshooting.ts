@@ -209,5 +209,99 @@ export const troubleshootingQuestions = defineQuestions(
       explanation:
         'APIPA and a missing gateway, while DHCP is turned on, mean the lease never arrived. A failed ping to 127.0.0.1 means the local TCP/IP stack is broken, which is a host problem, not a DHCP server problem. A wireless keyboard does not say anything about the address lease.',
     },
+    {
+      id: 'tr-17',
+      prompt:
+        'A new device shows offline. Which checks do you finish before you change VLANs, DHCP, or firewall settings? Select all that apply.',
+      choices: [
+        'Link and activity lights, and whether the cable is fully seated',
+        'The PoE budget, or whether an injector is actually feeding the device',
+        'The switch port lights for that drop',
+        'The desktop wallpaper resolution',
+      ],
+      correct: [0, 1, 2],
+      explanation:
+        'Most "offline" install calls are layer 1. A dark link light, a plug that is not clicked in, a switch that has no PoE left in the budget, or an injector that was never powered will look just like a bad setting. Check the lights, the cable seating, and the power on the cable before you change configuration.',
+    },
+    {
+      id: 'tr-18',
+      prompt: 'Which sequence is the correct ping ladder for a Windows PC that cannot reach the internet?',
+      choices: [
+        'google.com, 8.8.8.8, the default gateway, your own IP, 127.0.0.1',
+        '127.0.0.1, your own IP, the default gateway, 8.8.8.8, google.com',
+        'The default gateway, 127.0.0.1, google.com, 8.8.8.8, your own IP',
+        '8.8.8.8, google.com, 127.0.0.1, your own IP, the default gateway',
+      ],
+      correct: 1,
+      explanation:
+        'Climb the ladder in order and stop at the first failure. 127.0.0.1 tests the local TCP/IP stack. Your own IP tests the NIC. The default gateway tests the LAN path to the router. 8.8.8.8 tests the internet by IP address, with DNS left out. google.com tests name resolution. The first rung that fails is where you work.',
+    },
+    {
+      id: 'tr-19',
+      prompt: 'Ping to the default gateway succeeded. Which target comes next in the ladder?',
+      choices: [
+        'google.com, because a name is tested before any public IP address',
+        '127.0.0.1, to retest the TCP/IP stack now that the LAN works',
+        '8.8.8.8, to see whether the internet is reachable by IP address',
+        'Another PC on a different Wi-Fi band, to compare channel width',
+      ],
+      correct: 2,
+      explanation:
+        'A gateway that answers means the stack, the NIC, and the LAN path are working. The next ping is 8.8.8.8 so you test internet routing by address and leave DNS out of it. google.com comes after that. If you ping the name first and it fails, you cannot tell a routing problem from a name-resolution problem.',
+    },
+    {
+      id: 'tr-20',
+      prompt: 'Ping to 8.8.8.8 works, and ping to google.com fails. What is wrong, and what do you run?',
+      choices: [
+        'The cable is unplugged. Ping 127.0.0.1 and replace the NIC.',
+        'The default gateway is down. Run ipconfig /release and stop.',
+        'The disk is failing. Run chkdsk /f and reboot into Safe Mode.',
+        'Name resolution failed. Run nslookup google.com, then ipconfig /flushdns.',
+      ],
+      correct: 3,
+      explanation:
+        '8.8.8.8 answering means the stack, the NIC, the gateway, and internet routing by IP all work. google.com failing on its own is DNS. nslookup google.com shows which server answered and what address came back. ipconfig /flushdns clears a stale resolver cache so the next lookup is fresh. Then ping the name again.',
+    },
+    {
+      id: 'tr-21',
+      prompt: 'Which note is complete enough to close a network ticket?',
+      choices: [
+        'The single word Fixed, with no symptom and no test notes',
+        'Only the customer theory, and no check of your own',
+        'The symptom, what you tested, the root cause, the fix, and how you verified the fix',
+        'A photo of the desktop with the ticket number left out of the frame',
+      ],
+      correct: 2,
+      explanation:
+        'A good close records five things: the symptom, what was tested, the root cause, the fix, and how the fix was verified. Verification might be a camera that stays online after a re-pair, or a name that pings after a DNS change. "Fixed" with none of that makes the next technician start over.',
+    },
+    {
+      id: 'tr-22',
+      prompt:
+        'A new doorbell camera shows offline in the app. The phone works on Wi-Fi, and the router is two floors away. Which causes fit best?',
+      choices: [
+        'The phone is online, so the camera radio is proven good and the app vendor is down',
+        'The 2.4 GHz signal is weak at the door, or the camera cannot join a combined 2.4/5 GHz SSID',
+        'The doorbell has a wired NIC with the wrong subnet mask',
+        '5 GHz is too strong at that distance and is blocking the camera',
+      ],
+      correct: 1,
+      explanation:
+        'Doorbell cameras usually need 2.4 GHz. Two floors of walls can leave that signal too weak at the door even when a phone, often on 5 GHz near the router, looks fine. The other common miss is a combined, band-steered SSID that the camera never finishes joining. The phone being online does not measure the signal at the door.',
+    },
+    {
+      id: 'tr-23',
+      prompt:
+        'That doorbell camera is still offline. The phone is fine, and the router is two floors away. Which fix do you try?',
+      choices: [
+        'Replace the camera before you measure the signal at the door',
+        'Move the camera to a 5 GHz-only SSID so the shorter range can cross two floors',
+        'Assign the camera an APIPA address and close the ticket as verified',
+        'Check the signal at the door, split the bands or add a temporary 2.4-only SSID, add an extender or mesh node if it is still weak, then re-pair and confirm the camera stays online',
+      ],
+      correct: 3,
+      explanation:
+        'Measure the signal where the doorbell actually sits. If the combined SSID is the problem, split the bands or stand up a 2.4 GHz-only SSID long enough to pair. If the signal is still weak after that, add an extender or a mesh node closer to the door. Re-pair the camera and watch that it stays online before you close the ticket. Replacing the camera skips the path you have not tested.',
+    },
   ],
 );
