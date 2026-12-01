@@ -24,6 +24,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check topic packs
+        run: npm run packs:check
+
       - name: Typecheck
         run: npm run typecheck
 

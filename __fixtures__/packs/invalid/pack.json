@@ -1,0 +1,7 @@
+{
+  "title": "Broken sample",
+  "category": "Example",
+  "description": "Used only by tests. This pack is intentionally invalid.",
+  "date": "2026-12-01",
+  "topics": ["Sample"]
+}

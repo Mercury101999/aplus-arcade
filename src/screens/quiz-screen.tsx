@@ -42,8 +42,8 @@ export function QuizScreen({
         </Text>
         <Text style={{ color: theme.muted, lineHeight: 22 }}>
           {request.mode === 'retry'
-            ? 'Nothing in this filter is waiting for review. A miss, or a correct guess, stays queued until you answer it correctly and you were not guessing.'
-            : 'Nothing matched this filter. Include the built-in bank, or add a question under My questions.'}
+            ? 'Nothing in this set is waiting for review. A miss, or a correct guess, stays queued until you answer it correctly and you were not guessing.'
+            : 'Nothing matched this set. Choose All A+, My questions, or a topic pack.'}
         </Text>
         <Button label="Back home" onPress={onExit} />
       </Screen>

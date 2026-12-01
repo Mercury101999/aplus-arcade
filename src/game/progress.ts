@@ -51,6 +51,8 @@ export interface ProgressState {
   totals: Tally;
   byExam: Record<ExamId, Tally>;
   byDomain: Record<DomainId, Tally>;
+  /** Practice tallies for topic packs, keyed by pack slug. Missing on older saves. */
+  byPack: Record<string, Tally>;
   confidence: Record<Confidence, Tally>;
   confidentlyWrong: number;
   sureCorrect: number;
@@ -188,6 +190,7 @@ export function emptyProgress(): ProgressState {
       DomainId,
       Tally
     >,
+    byPack: {},
     confidence: {
       guessing: zeroTally(),
       somewhat: zeroTally(),
@@ -292,6 +295,9 @@ function cloneState(state: ProgressState): ProgressState {
     byDomain: Object.fromEntries(
       DOMAIN_IDS.map((domain) => [domain, { ...state.byDomain[domain] }]),
     ) as Record<DomainId, Tally>,
+    byPack: Object.fromEntries(
+      Object.entries(state.byPack ?? {}).map(([slug, tally]) => [slug, { ...tally }]),
+    ),
     confidence: {
       guessing: { ...state.confidence.guessing },
       somewhat: { ...state.confidence.somewhat },
@@ -343,8 +349,15 @@ export function applyAnswer(
   const wasQueued = Boolean(next.review[question.id]);
 
   bump(next.totals, correct);
-  bump(next.byExam[question.exam], correct);
-  bump(next.byDomain[question.domain], correct);
+  if (question.exam && question.domain && !question.topic) {
+    bump(next.byExam[question.exam], correct);
+    bump(next.byDomain[question.domain], correct);
+  }
+  if (question.packId) {
+    const packTally = next.byPack[question.packId] ?? zeroTally();
+    bump(packTally, correct);
+    next.byPack[question.packId] = packTally;
+  }
   bump(next.confidence[input.confidence], correct);
   next.xp += xpFor(correct, input.confidence);
   bumpStreak(next, today);
@@ -435,6 +448,15 @@ export function sanitizeProgress(value: unknown): ProgressState {
     byDomain[domain] = readTally(domainRecord?.[domain]);
   }
 
+  const byPack: Record<string, Tally> = {};
+  const packRecord = asRecord(record.byPack);
+  if (packRecord) {
+    for (const [slug, item] of Object.entries(packRecord)) {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) continue;
+      byPack[slug] = readTally(item);
+    }
+  }
+
   const confidence = { ...empty.confidence };
   const confidenceRecord = asRecord(record.confidence);
   for (const level of CONFIDENCE_LEVELS) {
@@ -487,6 +509,7 @@ export function sanitizeProgress(value: unknown): ProgressState {
     totals: readTally(record.totals),
     byExam,
     byDomain,
+    byPack,
     confidence,
     confidentlyWrong: nonNegativeInt(record.confidentlyWrong),
     sureCorrect: nonNegativeInt(record.sureCorrect),

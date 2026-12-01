@@ -30,6 +30,7 @@ export default function HomeRoute() {
       }
       onOpenProgress={() => router.push('/progress')}
       onOpenQuestions={() => router.push('/questions')}
+      onOpenPacks={() => router.push('/packs')}
     />
   );
 }

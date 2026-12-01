@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 
-import { domainName, examTitle } from '@/content/catalog';
+import { questionContext } from '@/content/catalog';
 import type { Question } from '@/content/types';
-import { correctLabels } from '@/game/quiz';
+import { correctLabels, shuffleChoices } from '@/game/quiz';
 import type { Achievement, AnswerInput, ReviewChange } from '@/game/progress';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/theme/theme-context';
@@ -26,6 +26,7 @@ type Phase = 'answer' | 'reveal' | 'done';
 export function QuizSession({
   questions,
   reduceMotion,
+  random,
   onGrade,
   onComplete,
   onAgain,
@@ -35,6 +36,8 @@ export function QuizSession({
 }: {
   questions: Question[];
   reduceMotion?: boolean;
+  /** Injected in tests so choice order is deterministic. */
+  random?: () => number;
   onGrade: (question: Question, input: AnswerInput) => GradedAnswer;
   onComplete: (summary: { total: number; correctCount: number }) => { unlocked: Achievement[] };
   onAgain: () => void;
@@ -53,7 +56,8 @@ export function QuizSession({
   const [outcomes, setOutcomes] = useState<GradedAnswer[]>([]);
   const [roundUnlocks, setRoundUnlocks] = useState<Achievement[]>([]);
   const finished = useRef(false);
-  const question = questions[index];
+  const [presented] = useState(() => questions.map((item) => shuffleChoices(item, random)));
+  const question = presented[index];
 
   if (!question || phase === 'done') {
     const correctCount = outcomes.filter((item) => item.correct).length;
@@ -65,7 +69,7 @@ export function QuizSession({
           Round complete
         </Text>
         <Text style={{ color: theme.ink, fontSize: 18, lineHeight: 26 }}>
-          You answered {correctCount} of {questions.length} correctly and earned {xp} XP.
+          You answered {correctCount} of {presented.length} correctly and earned {xp} XP.
         </Text>
         <View
           style={{
@@ -97,7 +101,7 @@ export function QuizSession({
   }
 
   const ready = selected.length > 0 && confidence !== null;
-  const domain = domainName(question.domain);
+  const context = questionContext(question);
 
   function checkAnswer() {
     if (!question || !confidence || selected.length === 0) return;
@@ -108,11 +112,11 @@ export function QuizSession({
   }
 
   function continueRound() {
-    if (index + 1 >= questions.length) {
+    if (index + 1 >= presented.length) {
       if (!finished.current) {
         finished.current = true;
         const summary = onComplete({
-          total: questions.length,
+          total: presented.length,
           correctCount: outcomes.filter((item) => item.correct).length,
         });
         setRoundUnlocks(summary.unlocked);
@@ -131,19 +135,19 @@ export function QuizSession({
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: theme.ink, fontSize: 20, fontWeight: '700' }}>
-          Question {index + 1} of {questions.length}
+          Question {index + 1} of {presented.length}
         </Text>
         <Button label="Exit" onPress={onExit} variant="ghost" />
       </View>
       <View
         accessibilityRole="progressbar"
         accessibilityLabel="Round progress"
-        accessibilityValue={{ min: 1, max: questions.length, now: index + 1, text: `${index + 1} of ${questions.length}` }}
+        accessibilityValue={{ min: 1, max: presented.length, now: index + 1, text: `${index + 1} of ${presented.length}` }}
         style={{ height: 8, backgroundColor: theme.line, borderRadius: 99 }}
       >
         <View
           style={{
-            width: `${Math.round(((index + 1) / questions.length) * 100)}%`,
+            width: `${Math.round(((index + 1) / presented.length) * 100)}%`,
             height: 8,
             backgroundColor: theme.accent,
             borderRadius: 99,
@@ -151,7 +155,7 @@ export function QuizSession({
         />
       </View>
       <Text style={{ color: theme.muted, fontWeight: '700' }}>
-        {domain} · {examTitle(question.exam)} · {question.id}
+        {context} · {question.id}
       </Text>
       <Text style={{ color: theme.ink, fontSize: 22, lineHeight: 30 }}>{question.prompt}</Text>
       {question.tags && question.tags.length > 0 ? (
@@ -187,7 +191,7 @@ export function QuizSession({
           question={question}
           graded={current}
           reduceMotion={reduced}
-          isLast={index + 1 >= questions.length}
+          isLast={index + 1 >= presented.length}
           onContinue={continueRound}
         />
       ) : null}

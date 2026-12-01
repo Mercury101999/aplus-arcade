@@ -1,0 +1,2 @@
+domain,prompt,choiceA,choiceB,choiceC,choiceD,correct,explanation,tags,id
+Sample,Which row is missing a choice?,Alpha,Beta,,Delta,B,The empty choice should fail validation.,example,pack-invalid-01

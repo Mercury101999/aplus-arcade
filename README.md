@@ -35,6 +35,7 @@ Dark mode is the default when the device does not pick a theme. A light device s
 - **Progress** by exam and domain, weakest domains first, plus a reset that asks you to confirm.
 - **On-device storage** with AsyncStorage, including web. Nothing is sent to a backend.
 - **My questions.** Write your own, or import them from a CSV or JSON file. A round can include them, leave them out, or use only yours. Misses still join the retry queue, and answers still count toward the domain scores.
+- **Topic packs.** Drop a folder under `packs/` for a job quiz, an IT-career set, or a later topic such as solar or motors. The round picker groups them by category. A pack can use the nine A+ domains or a free-form topic. Free-form topics do not change the A+ domain scores. See [Topic packs](docs/topic-packs.md).
 
 ## Tech stack
 
@@ -50,7 +51,7 @@ Dark mode is the default when the device does not pick a theme. A light device s
 
 The rules of the game do not live in the screens. That keeps them easy to test and hard to drift.
 
-- `src/content` is the typed question bank, plus custom-question validation and the CSV/JSON exchange. A validator checks unique ids, in-range answers, explanations, and that every domain is covered.
+- `src/content` is the typed question bank, plus custom-question validation, the CSV/JSON exchange, and topic packs. A validator checks unique ids, in-range answers, explanations, and that every domain is covered. Pack folders are compiled into `src/content/packs/registry.generated.ts`.
 - `src/game` is pure TypeScript: round selection, XP, streaks, the review queue, levels, and badges. It does not import React.
 - `src/storage` reads and writes that state through AsyncStorage and drops anything it cannot parse. Version 1 progress is migrated into a version 2 save that also holds custom questions. The version 1 key is still written, so a failed save cannot wipe the scores.
 - `src/screens` and `src/components` render the home, quiz, and progress flows. Routes in `src/app` only connect those screens to Expo Router.
@@ -111,9 +112,27 @@ That file version is the spreadsheet shape. It is not the on-device save version
 
 Import shows a preview first. Rows with errors are listed and skipped. Valid rows are imported. Duplicates are skipped.
 
-### Storage
+## Topic packs
+
+A topic pack is a folder of questions for something other than a mixed A+ round: one quiz per job application, a career-adjacent IT set, or a later technical topic. The app reads the folder. You do not add a question by editing TypeScript.
+
+```text
+packs/<slug>/pack.json
+packs/<slug>/questions.csv
+packs/<slug>/guide.md    optional
+```
+
+`questions.csv` uses the same columns as My questions. The `domain` column accepts an A+ domain or a pack topic such as `Solar` or `Fiber`. Set `topics` in `pack.json` when you want CI to reject a typo. Question ids look like `pack-<slug>-01` and never collide with a built-in id or a `custom-` id.
+
+Topic packs are on the home screen. All A+, My questions, and each pack are separate rounds. Each pack has its own progress. Misses still join the retry queue, and answers still earn XP. If the folder has `guide.md`, the pack has a guide screen. Answer choices are shuffled when a question is shown, so a file that parks the correct answer on B does not teach that pattern. Grading follows the choice text. Explanations should name that text, not a letter.
+
+`packs/example` is a three-question sample, marked Example, so the pipeline is visible. It is not study material. The authoring rules, field limits, and the generate command are in [docs/topic-packs.md](docs/topic-packs.md).
+
+## Storage
 
 Progress used to be one version 1 blob at `aplus-arcade.progress.v1`. Custom questions live in a version 2 save at `aplus-arcade.save.v2`, and the version 1 progress is copied forward: XP, the streak, the review queue, badges, and domain tallies. The version 1 key is still updated on each save. If the version 2 blob cannot be read, the app rebuilds from version 1 rather than starting you over.
+
+Pack tallies live on that same progress object, under `byPack`. An older save has no `byPack` field. Loading it fills an empty record, so existing XP, streaks, queues, and custom questions stay. No new save version is required.
 
 ## Run it
 
@@ -133,6 +152,7 @@ The web export and the dev server both use the base path `/aplus-arcade`, which 
 npm test
 npm run typecheck
 npm run lint
+npm run packs:check
 npm run export:web
 npm run pages:prepare
 ```
@@ -151,7 +171,7 @@ Then open `http://127.0.0.1:3000/aplus-arcade/`.
 
 ## Tests
 
-`npm test` runs 46 tests:
+`npm test` runs 58 tests:
 
 - the whole question bank (unique ids, valid answers, explanations, every domain)
 - the field-networking lesson (Core 1 items, the retry queue, and saved progress)
@@ -162,6 +182,7 @@ Then open `http://127.0.0.1:3000/aplus-arcade/`.
 - CSV and JSON parsing, validation, de-duplication, and ids that cannot collide with the built-in bank
 - the version 1 to version 2 save migration, including a reset that must not restore stale progress
 - the My questions editor: an empty form, create, edit, delete confirmation, and an import preview
+- topic-pack loading, id prefixes, free-form topics, invalid pack files, the pack picker, guide text, and shuffled-choice grading
 
 ## What I learned
 
