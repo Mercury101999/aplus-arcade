@@ -3,8 +3,9 @@ import { Text, View } from 'react-native';
 
 import { questionBank } from '@/content/bank';
 import { DOMAIN_CATALOG, EXAMS } from '@/content/catalog';
+import { questionsForSource, reviewCountsForQuestions, type CustomQuestion, type QuestionSource } from '@/content/custom-questions';
 import { DOMAIN_IDS, type DomainId, type ExamId } from '@/content/types';
-import { levelProgress, percent, reviewSummary, weakestDomains, type ProgressState } from '@/game/progress';
+import { levelProgress, percent, weakestDomains, type ProgressState } from '@/game/progress';
 import { displayFont } from '@/theme/fonts';
 import { useTheme } from '@/theme/theme-context';
 
@@ -15,21 +16,30 @@ import { Screen } from '@/components/screen';
 export function HomeScreen({
   state,
   saveError,
+  customQuestions,
+  source,
+  onChangeSource,
   onStart,
   onRetry,
   onOpenProgress,
+  onOpenQuestions,
 }: {
   state: ProgressState;
   saveError?: string | null;
+  customQuestions: readonly CustomQuestion[];
+  source: QuestionSource;
+  onChangeSource: (source: QuestionSource) => void;
   onStart: (exam: ExamId | 'all', domain: DomainId | 'all') => void;
   onRetry: () => void;
   onOpenProgress: () => void;
+  onOpenQuestions: () => void;
 }) {
   const theme = useTheme();
   const [exam, setExam] = useState<ExamId | 'all'>('all');
   const [domain, setDomain] = useState<DomainId | 'all'>('all');
   const level = levelProgress(state.xp);
-  const review = reviewSummary(state);
+  const pool = questionsForSource(questionBank, customQuestions, source);
+  const review = reviewCountsForQuestions(state.review, pool);
   const accuracy = percent(state.totals.correct, state.totals.answered);
   const weak = weakestDomains(state, 1)[0];
   const domains = DOMAIN_IDS.filter((id) => exam === 'all' || DOMAIN_CATALOG[id].exam === exam);
@@ -83,7 +93,8 @@ export function HomeScreen({
           Start a round
         </Text>
         <Text style={{ color: theme.muted }}>
-          {questionBank.length} original questions · 10 per round · explanation after every answer
+          {pool.length} questions in play · {customQuestions.length} of yours · 10 per round · explanation after
+          every answer
         </Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Exam" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip label="Mixed" selected={exam === 'all'} onPress={() => chooseExam('all')} />
@@ -101,8 +112,19 @@ export function HomeScreen({
             />
           ))}
         </View>
+        <Text style={{ color: theme.ink, fontWeight: '700' }}>Which questions</Text>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Which questions"
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+        >
+          <Chip label="Built-in and mine" selected={source === 'all'} onPress={() => onChangeSource('all')} />
+          <Chip label="Built-in only" selected={source === 'builtin'} onPress={() => onChangeSource('builtin')} />
+          <Chip label="My questions only" selected={source === 'custom'} onPress={() => onChangeSource('custom')} />
+        </View>
         <Button
           label="Start round"
+          disabled={pool.length === 0}
           accessibilityHint="Starts a 10 question round with the filters you picked"
           onPress={() => onStart(exam, domain)}
         />
@@ -115,9 +137,16 @@ export function HomeScreen({
         />
         <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>
           {review.total === 0
-            ? 'Nothing is waiting for review.'
+            ? 'Nothing in this filter is waiting for review.'
             : `${review.missed} missed and ${review.lowConfidence} low-confidence correct answers are waiting. A question leaves the queue when you get it right and you were not guessing.`}
         </Text>
+        {review.hidden > 0 ? (
+          <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>
+            {review.hidden === 1
+              ? '1 queued question is hidden by this filter.'
+              : `${review.hidden} queued questions are hidden by this filter.`}
+          </Text>
+        ) : null}
       </View>
 
       {weak ? (
@@ -128,9 +157,10 @@ export function HomeScreen({
 
       {saveError ? <Text style={{ color: theme.danger }}>{saveError}</Text> : null}
 
+      <Button label="My questions" variant="secondary" onPress={onOpenQuestions} />
       <Button label="View progress" variant="secondary" onPress={onOpenProgress} />
       <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
-        Unofficial study aid. Not affiliated with CompTIA. Theme follows your device setting.
+        Unofficial study aid. Not affiliated with CompTIA. Dark mode is the default. A light device setting still switches the palette.
       </Text>
     </Screen>
   );

@@ -5,8 +5,15 @@ import { useProgress } from '@/state/progress-context';
 
 export default function ProgressRoute() {
   const router = useRouter();
-  const { state, ready, reset } = useProgress();
+  const { state, ready, reset, customQuestions } = useProgress();
   if (!ready) return null;
 
-  return <ProgressDashboard state={state} onReset={() => void reset()} onHome={() => router.replace('/')} />;
+  return (
+    <ProgressDashboard
+      state={state}
+      customQuestions={customQuestions}
+      onReset={() => void reset()}
+      onHome={() => router.replace('/')}
+    />
+  );
 }

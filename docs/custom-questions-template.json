@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "domain": "hardware",
+      "prompt": "A laptop needs more RAM. Which memory module do you install in that laptop?",
+      "choices": ["DIMM", "SODIMM", "SIMM", "CMOS battery"],
+      "correct": "B",
+      "explanation": "Laptops take SODIMM modules. Full-size DIMMs are for desktop boards. Match the generation the motherboard supports before you seat the module.",
+      "tags": ["memory", "laptop"]
+    },
+    {
+      "domain": "operational-procedures",
+      "prompt": "Which items belong in a change request before you swap a production disk? Select all that apply.",
+      "choices": [
+        "The reason for the change",
+        "A backout plan",
+        "The user's personal email password",
+        "Who approved the window"
+      ],
+      "correct": ["A", "B", "D"],
+      "explanation": "A change request records why the change is happening, how you will undo it, and who approved the window. A user's password is not part of the request.",
+      "tags": ["change-control"]
+    }
+  ]
+}

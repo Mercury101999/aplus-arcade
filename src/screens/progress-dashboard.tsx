@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Modal, Text, View } from 'react-native';
 
 import { questionBank } from '@/content/bank';
+import type { CustomQuestion } from '@/content/custom-questions';
 import { ACCURACY_SOLID_PERCENT } from '@/game/constants';
 import { DOMAIN_CATALOG, examTitle } from '@/content/catalog';
 import { DOMAIN_IDS, EXAM_IDS } from '@/content/types';
@@ -22,10 +23,12 @@ import { Screen } from '@/components/screen';
 
 export function ProgressDashboard({
   state,
+  customQuestions = [],
   onReset,
   onHome,
 }: {
   state: ProgressState;
+  customQuestions?: readonly CustomQuestion[];
   onReset: () => void;
   onHome: () => void;
 }) {
@@ -34,7 +37,9 @@ export function ProgressDashboard({
   const level = levelProgress(state.xp);
   const review = reviewSummary(state);
   const overall = percent(state.totals.correct, state.totals.answered);
-  const questions = new Map(questionBank.map((question) => [question.id, question]));
+  const questions = new Map(
+    [...questionBank, ...customQuestions].map((question) => [question.id, question]),
+  );
 
   const domains = [...DOMAIN_IDS].sort((left, right) => {
     const leftAnswered = state.byDomain[left].answered;
@@ -105,6 +110,12 @@ export function ProgressDashboard({
           Weakest attempted domains are listed first. Solid means {ACCURACY_SOLID_PERCENT}% or better. Review
           means keep drilling.
         </Text>
+        {customQuestions.length > 0 ? (
+          <Text style={{ color: theme.muted }}>
+            Your {customQuestions.length} custom {customQuestions.length === 1 ? 'question uses' : 'questions use'}{' '}
+            these same domains.
+          </Text>
+        ) : null}
         {domains.map((domain) => {
           const tally = state.byDomain[domain];
           const value = percent(tally.correct, tally.answered);
@@ -189,7 +200,8 @@ export function ProgressDashboard({
           Reset
         </Text>
         <Text style={{ color: theme.muted }}>
-          Erase XP, the streak, the review queue, and badges stored on this device. The question bank stays.
+          Erase XP, the streak, the review queue, and badges stored on this device. The built-in bank and your
+          custom questions stay.
         </Text>
         <Button label="Reset progress" variant="danger" onPress={() => setConfirming(true)} />
       </Card>
@@ -219,7 +231,8 @@ export function ProgressDashboard({
               Erase progress?
             </Text>
             <Text style={{ color: theme.ink, lineHeight: 22 }}>
-              This deletes the XP, streak, review queue, and badges stored on this device. You cannot undo it.
+              This deletes the XP, streak, review queue, and badges stored on this device. Your questions stay.
+              You cannot undo it.
             </Text>
             <Button label="Keep progress" onPress={() => setConfirming(false)} />
             <Button

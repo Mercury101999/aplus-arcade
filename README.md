@@ -22,7 +22,7 @@ I built it as a portfolio piece while preparing for help-desk interviews: the sa
 
 ![Dark mode home screen](docs/screenshots/dark-mode.png)
 
-The theme follows the device setting. Dark mode is the same layout with the dark palette.
+Dark mode is the default when the device does not pick a theme. A light device setting still switches the palette. The layout stays the same.
 
 ## Features
 
@@ -34,6 +34,7 @@ The theme follows the device setting. Dark mode is the same layout with the dark
 - **A light arcade layer:** XP, levels, a daily streak, and badges. Correct and confident answers are worth more. Motion is skipped when the device asks for reduced motion.
 - **Progress** by exam and domain, weakest domains first, plus a reset that asks you to confirm.
 - **On-device storage** with AsyncStorage, including web. Nothing is sent to a backend.
+- **My questions.** Write your own, or import them from a CSV or JSON file. A round can include them, leave them out, or use only yours. Misses still join the retry queue, and answers still count toward the domain scores.
 
 ## Tech stack
 
@@ -49,13 +50,70 @@ The theme follows the device setting. Dark mode is the same layout with the dark
 
 The rules of the game do not live in the screens. That keeps them easy to test and hard to drift.
 
-- `src/content` is the typed question bank. A validator checks unique ids, in-range answers, explanations, and that every domain is covered.
+- `src/content` is the typed question bank, plus custom-question validation and the CSV/JSON exchange. A validator checks unique ids, in-range answers, explanations, and that every domain is covered.
 - `src/game` is pure TypeScript: round selection, XP, streaks, the review queue, levels, and badges. It does not import React.
-- `src/storage` reads and writes that state through AsyncStorage and drops anything it cannot parse.
+- `src/storage` reads and writes that state through AsyncStorage and drops anything it cannot parse. Version 1 progress is migrated into a version 2 save that also holds custom questions. The version 1 key is still written, so a failed save cannot wipe the scores.
 - `src/screens` and `src/components` render the home, quiz, and progress flows. Routes in `src/app` only connect those screens to Expo Router.
 - `src/theme` holds the light and dark palettes. A test checks the text pairs against WCAG AA contrast.
 
 A round is 10 questions. Each answer is worth 5 XP. A correct answer adds 5, Somewhat adds another 5, and Sure adds 10, so a confident correct answer is 20 XP. The streak counts calendar days on the device, not a server clock.
+
+## Custom questions
+
+My questions, on the home screen, stores questions on this device. They use the same shape as the built-in bank: a prompt, four choices, one or more correct answers, an explanation, and a domain from the nine exam domains. Tags are optional. The exam comes from the domain, so a Networking question is Core 1 and a Security question is Core 2.
+
+The home screen has three filters: built-in and mine, built-in only, and my questions only. The choice is saved with your progress. A miss, or a correct guess, still joins the review queue. A correct answer you were willing to stand behind still leaves the queue. Domain scores include your questions. Deleting a question takes it out of future rounds and out of the queue. Scores you already earned stay. Reset clears XP, the streak, the queue, and badges. It leaves your questions in place.
+
+Ids you create start with `custom-`, so they never collide with a built-in id such as `net-01`. Import keeps an id only when it already has that prefix and is not in use. Anything else gets a new `custom-` id. A row whose domain and prompt are already in My questions is skipped.
+
+![My questions, with a saved question and the import tools, in dark mode](docs/screenshots/my-questions.png)
+
+### CSV
+
+The first row is the header. Open it in Google Sheets or Excel, fill one question per row, and export CSV. `tags` is optional.
+
+```text
+domain,prompt,choiceA,choiceB,choiceC,choiceD,correct,explanation,tags
+```
+
+| Column | What to put |
+| --- | --- |
+| domain | A domain id, such as `networking`, or the name shown in the app, such as `Networking` |
+| prompt | The question |
+| choiceA … choiceD | The four answers. None can be empty |
+| correct | `B` for one answer, or `A;C` when more than one is correct. `A,C` and `AC` also work |
+| explanation | Why the right answers are right |
+| tags | Optional. Separate them with semicolons: `memory;laptop` |
+
+Quote a cell that contains a comma. The in-app template and `docs/custom-questions-template.csv` each include a single-answer row and a select-all row.
+
+### JSON
+
+Use an array of questions, or an object with a `questions` array. `correct` can be letters (`"B"` or `["A","D"]`) or zero-based indexes (`[1]`), which is the shape the app stores. `tags` can be an array or a semicolon-separated string. `id` is optional.
+
+```json
+{
+  "version": 1,
+  "questions": [
+    {
+      "domain": "hardware",
+      "prompt": "A laptop needs more RAM. Which memory module do you install in that laptop?",
+      "choices": ["DIMM", "SODIMM", "SIMM", "CMOS battery"],
+      "correct": "B",
+      "explanation": "Laptops take SODIMM modules.",
+      "tags": ["memory", "laptop"]
+    }
+  ]
+}
+```
+
+That file version is the spreadsheet shape. It is not the on-device save version. The same example is `docs/custom-questions-template.json`, and both templates can be downloaded from My questions. On the web build, export downloads `aplus-arcade-my-questions.csv` or `.json`.
+
+Import shows a preview first. Rows with errors are listed and skipped. Valid rows are imported. Duplicates are skipped.
+
+### Storage
+
+Progress used to be one version 1 blob at `aplus-arcade.progress.v1`. Custom questions live in a version 2 save at `aplus-arcade.save.v2`, and the version 1 progress is copied forward: XP, the streak, the review queue, badges, and domain tallies. The version 1 key is still updated on each save. If the version 2 blob cannot be read, the app rebuilds from version 1 rather than starting you over.
 
 ## Run it
 
@@ -93,7 +151,7 @@ Then open `http://127.0.0.1:3000/aplus-arcade/`.
 
 ## Tests
 
-`npm test` runs 28 tests:
+`npm test` runs 46 tests:
 
 - the whole question bank (unique ids, valid answers, explanations, every domain)
 - the field-networking lesson (Core 1 items, the retry queue, and saved progress)
@@ -101,6 +159,9 @@ Then open `http://127.0.0.1:3000/aplus-arcade/`.
 - XP, streaks, levels, badges, and corrupt save data
 - contrast of both themes
 - the home screen, a quiz round through the explanation, and the progress screen including reset confirmation
+- CSV and JSON parsing, validation, de-duplication, and ids that cannot collide with the built-in bank
+- the version 1 to version 2 save migration, including a reset that must not restore stale progress
+- the My questions editor: an empty form, create, edit, delete confirmation, and an import preview
 
 ## What I learned
 

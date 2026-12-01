@@ -1,0 +1,3 @@
+domain,prompt,choiceA,choiceB,choiceC,choiceD,correct,explanation,tags
+hardware,A laptop needs more RAM. Which memory module do you install in that laptop?,DIMM,SODIMM,SIMM,CMOS battery,B,Laptops take SODIMM modules. Full-size DIMMs are for desktop boards. Match the generation the motherboard supports before you seat the module.,memory;laptop
+operational-procedures,Which items belong in a change request before you swap a production disk? Select all that apply.,The reason for the change,A backout plan,The user's personal email password,Who approved the window,A;B;D,"A change request records why the change is happening, how you will undo it, and who approved the window. A user's password is not part of the request.",change-control
