@@ -160,4 +160,73 @@ export const networkingQuestions = defineQuestions('220-1101', 'networking', [
     explanation:
       'SSH and HTTPS encrypt their sessions. Telnet and HTTP send everything in plaintext, including passwords typed into them. When a protocol has a secure and an insecure version, prefer the secure port: 22 instead of 23, and 443 instead of 80.',
   },
+  {
+    id: 'net-17',
+    prompt:
+      'A Windows PC is reported offline. Which command do you run first, and what do you read in the output?',
+    choices: [
+      'ipconfig /all, then the IPv4 address, the default gateway, and the DNS servers',
+      'format c:, then the volume label',
+      'gpupdate /force, then the screen timeout',
+      'chkdsk, then the paging-file size',
+    ],
+    correct: 0,
+    explanation:
+      'ipconfig /all is the first read on a Windows connectivity call. The IPv4 address shows whether DHCP worked, the default gateway is the path off the LAN, and the DNS servers are who resolves names. Those three lines pick the next test. Disk and policy commands do not explain an offline PC.',
+  },
+  {
+    id: 'net-18',
+    prompt:
+      'ipconfig /all on an offline PC shows 169.254.44.10 and does not list a DHCP server. What does that address mean?',
+    choices: [
+      'The NIC is locked at 169 Mbps full duplex',
+      'DHCP failed, so Windows assigned an APIPA address',
+      'The ISP handed out a working public lease',
+      'DNS authenticated the user and returned a link-local name',
+    ],
+    correct: 1,
+    explanation:
+      '169.254.0.0/16 is the APIPA range. Windows uses it when no DHCP offer arrives. A bad cable, a VLAN that never reaches the DHCP server, or a DHCP server that is down all look like this. That lease has no usable default gateway or DNS. Restore the path to DHCP, then confirm a real address, gateway, and DNS servers.',
+  },
+  {
+    id: 'net-19',
+    prompt: 'Which comparison of the 2.4 GHz and 5 GHz Wi-Fi bands is right for a home or a small office?',
+    choices: [
+      '5 GHz travels farther through walls, and it is the only band a phone can use',
+      'Both bands have the same range. Only the SSID password changes the speed.',
+      '2.4 GHz has longer range and better wall penetration, and many IoT devices and cameras need it. 5 GHz is faster with a shorter range.',
+      '2.4 GHz is a wired fallback and is never used by wireless cameras',
+    ],
+    correct: 2,
+    explanation:
+      '2.4 GHz reaches farther and gets through walls, which is why many IoT devices and cameras need that band. 5 GHz is faster and usually quieter, but the signal drops off sooner. A phone next to the router can look fine on 5 GHz while a camera at the far end of the house cannot stay on 2.4 GHz.',
+  },
+  {
+    id: 'net-20',
+    prompt:
+      'A smart camera will not join the Wi-Fi. Phones connect to one SSID that combines 2.4 GHz and 5 GHz. What is a likely cause?',
+    choices: [
+      'The camera cannot finish pairing on a band-steered SSID and needs a 2.4 GHz network of its own',
+      'A combined SSID blocks phones and only allows IoT devices',
+      'The camera requires a hidden SSID with no password',
+      'The camera must get an APIPA address before it can see any SSID',
+    ],
+    correct: 0,
+    explanation:
+      'Many cameras and other smart devices speak only 2.4 GHz and fail to finish pairing when the router steers clients on a combined SSID. The phone can sit on 5 GHz and still look connected, so the phone is a poor test. Split the bands, or temporarily add a 2.4 GHz-only SSID, then pair the camera again.',
+  },
+  {
+    id: 'net-21',
+    prompt:
+      'You already ran ipconfig /all. Which findings mean the PC does not have a usable lease? Select all that apply.',
+    choices: [
+      'The IPv4 address starts with 169.254',
+      'No default gateway is listed',
+      'The DNS server list is empty',
+      'The monitor refresh rate is 60 Hz',
+    ],
+    correct: [0, 1, 2],
+    explanation:
+      'An address in 169.254.0.0/16 means DHCP failed. With no default gateway the PC cannot leave the subnet, and with no DNS server names will not resolve even when routing works. Read all three after ipconfig /all. The monitor refresh rate says nothing about the lease. When DHCP succeeds, confirm the address, the gateway, and the DNS servers are all filled in.',
+  },
 ]);

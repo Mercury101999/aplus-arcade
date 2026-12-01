@@ -9,8 +9,8 @@ describe('question bank', () => {
     expect(errors).toEqual([]);
   });
 
-  it('covers both exams and at least 135 questions', () => {
-    expect(questionBank.length).toBeGreaterThanOrEqual(135);
+  it('covers both exams and 157 questions', () => {
+    expect(questionBank.length).toBe(157);
     for (const exam of EXAM_IDS) {
       expect(questionBank.some((question) => question.exam === exam)).toBe(true);
     }
