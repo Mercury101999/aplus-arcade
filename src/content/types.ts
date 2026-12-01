@@ -25,4 +25,6 @@ export interface Question {
   /** Indexes into `choices`. One index is single-choice. More than one is select-all-that-apply. */
   correct: number[];
   explanation: string;
+  /** Optional study tags. Built-in items leave this unset. */
+  tags?: string[];
 }

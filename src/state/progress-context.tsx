@@ -1,34 +1,43 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
+import { questionBank } from '@/content/bank';
+import { mergeCustomQuestions, type CustomQuestion, type QuestionSource } from '@/content/custom-questions';
 import type { Question } from '@/content/types';
 import {
   applyAnswer,
   completeRound as finishRound,
   emptyProgress,
+  forgetQuestion,
   type Achievement,
   type AnswerInput,
   type AnswerResult,
   type ProgressState,
   type RoundSummary,
 } from '@/game/progress';
-import { loadProgress, saveProgress } from '@/storage/progress-store';
+import { emptySave, loadSave, saveSave, type AppSave } from '@/storage/save';
 
 interface ProgressContextValue {
   ready: boolean;
   state: ProgressState;
+  customQuestions: CustomQuestion[];
+  questionSource: QuestionSource;
   saveError: string | null;
   recordAnswer: (question: Question, input: AnswerInput) => AnswerResult;
   completeRound: (summary: RoundSummary) => { unlocked: Achievement[] };
   reset: () => Promise<void>;
+  setQuestionSource: (source: QuestionSource) => void;
+  saveCustomQuestion: (question: CustomQuestion) => void;
+  deleteCustomQuestion: (id: string) => void;
+  importCustomQuestions: (questions: readonly CustomQuestion[]) => void;
 }
 
 const ProgressContext = createContext<ProgressContextValue | null>(null);
 
 export function ProgressProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<ProgressState>(emptyProgress);
+  const [save, setSave] = useState<AppSave>(emptySave);
   const [ready, setReady] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const stateRef = useRef(state);
+  const saveRef = useRef(save);
   const saveChain = useRef(Promise.resolve());
   const mounted = useRef(true);
 
@@ -41,11 +50,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    loadProgress()
+    loadSave()
       .then((loaded) => {
         if (cancelled) return;
-        stateRef.current = loaded;
-        setState(loaded);
+        saveRef.current = loaded;
+        setSave(loaded);
         setReady(true);
       })
       .catch(() => {
@@ -57,12 +66,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  function persist(next: ProgressState) {
-    stateRef.current = next;
-    setState(next);
+  function persist(next: AppSave) {
+    saveRef.current = next;
+    setSave(next);
     saveChain.current = saveChain.current
       .catch(() => undefined)
-      .then(() => saveProgress(next))
+      .then(() => saveSave(next))
       .then(() => {
         if (mounted.current) setSaveError(null);
       })
@@ -73,20 +82,49 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   const value: ProgressContextValue = {
     ready,
-    state,
+    state: save.progress,
+    customQuestions: save.customQuestions,
+    questionSource: save.questionSource,
     saveError,
     recordAnswer(question, input) {
-      const applied = applyAnswer(stateRef.current, question, input, new Date());
-      persist(applied.state);
+      const applied = applyAnswer(saveRef.current.progress, question, input, new Date());
+      persist({ ...saveRef.current, progress: applied.state });
       return applied;
     },
     completeRound(summary) {
-      const applied = finishRound(stateRef.current, summary);
-      persist(applied.state);
+      const applied = finishRound(saveRef.current.progress, summary);
+      persist({ ...saveRef.current, progress: applied.state });
       return { unlocked: applied.unlocked };
     },
     async reset() {
-      persist(emptyProgress());
+      persist({ ...saveRef.current, progress: emptyProgress() });
+    },
+    setQuestionSource(source) {
+      if (saveRef.current.questionSource === source) return;
+      persist({ ...saveRef.current, questionSource: source });
+    },
+    saveCustomQuestion(question) {
+      const current = saveRef.current;
+      const customQuestions = [...current.customQuestions];
+      const index = customQuestions.findIndex((item) => item.id === question.id);
+      if (index === -1) customQuestions.push(question);
+      else customQuestions[index] = question;
+      persist({ ...current, customQuestions });
+    },
+    deleteCustomQuestion(id) {
+      const current = saveRef.current;
+      persist({
+        ...current,
+        customQuestions: current.customQuestions.filter((question) => question.id !== id),
+        progress: forgetQuestion(current.progress, id),
+      });
+    },
+    importCustomQuestions(questions) {
+      const current = saveRef.current;
+      const reserved = new Set(questionBank.map((question) => question.id));
+      const added = mergeCustomQuestions(current.customQuestions, questions, reserved);
+      if (added.length === 0) return;
+      persist({ ...current, customQuestions: [...current.customQuestions, ...added] });
     },
   };
 

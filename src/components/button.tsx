@@ -10,6 +10,7 @@ export function Button({
   variant = 'primary',
   disabled = false,
   accessibilityHint,
+  accessibilityLabel,
   style,
 }: {
   label: string;
@@ -17,6 +18,7 @@ export function Button({
   variant?: Variant;
   disabled?: boolean;
   accessibilityHint?: string;
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
@@ -29,7 +31,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}

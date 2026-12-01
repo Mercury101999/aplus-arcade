@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
 
-import { questionBank } from '@/content/bank';
 import type { Question } from '@/content/types';
 import type { Achievement, AnswerInput } from '@/game/progress';
 import { pickQuestions, type RoundRequest } from '@/game/quiz';
@@ -12,6 +11,7 @@ import { QuizSession, type GradedAnswer } from '@/components/quiz-session';
 import { Screen } from '@/components/screen';
 
 export function QuizScreen({
+  bank,
   request,
   reviewIds,
   onGrade,
@@ -21,6 +21,7 @@ export function QuizScreen({
   onProgress,
   onExit,
 }: {
+  bank: readonly Question[];
   request: RoundRequest;
   reviewIds: readonly string[];
   onGrade: (question: Question, input: AnswerInput) => GradedAnswer;
@@ -31,7 +32,7 @@ export function QuizScreen({
   onExit: () => void;
 }) {
   const theme = useTheme();
-  const [questions] = useState(() => pickQuestions(questionBank, request, reviewIds));
+  const [questions] = useState(() => pickQuestions(bank, request, reviewIds));
 
   if (questions.length === 0) {
     return (
@@ -40,8 +41,9 @@ export function QuizScreen({
           No questions in this round
         </Text>
         <Text style={{ color: theme.muted, lineHeight: 22 }}>
-          The review queue is empty, or nothing matched this filter. Answer a mixed round first and the misses
-          will land here.
+          {request.mode === 'retry'
+            ? 'Nothing in this filter is waiting for review. A miss, or a correct guess, stays queued until you answer it correctly and you were not guessing.'
+            : 'Nothing matched this filter. Include the built-in bank, or add a question under My questions.'}
         </Text>
         <Button label="Back home" onPress={onExit} />
       </Screen>

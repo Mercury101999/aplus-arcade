@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import { questionBank } from '@/content/bank';
+import { questionsForSource } from '@/content/custom-questions';
 import { parseRoundRequest } from '@/game/quiz';
 import { QuizScreen } from '@/screens/quiz-screen';
 import { useProgress } from '@/state/progress-context';
@@ -13,14 +15,16 @@ export default function QuizRoute() {
     exam: first(params.exam),
     domain: first(params.domain),
   });
-  const { ready, state, recordAnswer, completeRound } = useProgress();
+  const { ready, state, customQuestions, questionSource, recordAnswer, completeRound } = useProgress();
   const [generation, setGeneration] = useState(0);
+  const bank = questionsForSource(questionBank, customQuestions, questionSource);
 
   if (!ready) return null;
 
   return (
     <QuizScreen
-      key={`${request.mode}:${request.exam}:${request.domain}:${generation}`}
+      key={`${request.mode}:${request.exam}:${request.domain}:${questionSource}:${customQuestions.length}:${generation}`}
+      bank={bank}
       request={request}
       reviewIds={Object.keys(state.review)}
       onGrade={recordAnswer}

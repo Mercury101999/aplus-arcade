@@ -498,3 +498,15 @@ export function sanitizeProgress(value: unknown): ProgressState {
     confidentMisses: confidentMisses.slice(-20),
   };
 }
+
+/** Drop a deleted question from the review queue. Domain tallies stay. */
+export function forgetQuestion(state: ProgressState, questionId: string): ProgressState {
+  if (!state.review[questionId] && !state.confidentMisses.includes(questionId)) return state;
+  const review = { ...state.review };
+  delete review[questionId];
+  return {
+    ...state,
+    review,
+    confidentMisses: state.confidentMisses.filter((id) => id !== questionId),
+  };
+}

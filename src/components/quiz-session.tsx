@@ -154,6 +154,9 @@ export function QuizSession({
         {domain} · {examTitle(question.exam)} · {question.id}
       </Text>
       <Text style={{ color: theme.ink, fontSize: 22, lineHeight: 30 }}>{question.prompt}</Text>
+      {question.tags && question.tags.length > 0 ? (
+        <Text style={{ color: theme.muted }}>Tags: {question.tags.join(', ')}</Text>
+      ) : null}
       <ChoiceList question={question} selected={selected} locked={phase === 'reveal'} onChange={setSelected} />
       <View accessibilityRole="radiogroup" accessibilityLabel="How sure are you?" style={{ gap: 8 }}>
         <Text style={{ color: theme.ink, fontWeight: '700' }}>How sure are you?</Text>

@@ -6,32 +6,38 @@ body,
 
 body {
   margin: 0;
-  background: #f3efe6;
+  background: #101418;
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   body {
-    background: #101418;
+    background: #f3efe6;
+    color-scheme: light;
   }
 }
 
 a:focus-visible,
 button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
 [role='button']:focus-visible,
 [role='radio']:focus-visible,
 [role='checkbox']:focus-visible,
 [role='link']:focus-visible {
-  outline: 3px solid #0a4c96;
+  outline: 3px solid #b9d7ff;
   outline-offset: 3px;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (prefers-color-scheme: light) {
   a:focus-visible,
   button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
   [role='button']:focus-visible,
   [role='radio']:focus-visible,
   [role='checkbox']:focus-visible,
   [role='link']:focus-visible {
-    outline-color: #b9d7ff;
+    outline-color: #0a4c96;
   }
 }

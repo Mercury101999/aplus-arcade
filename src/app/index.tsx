@@ -5,7 +5,7 @@ import { useProgress } from '@/state/progress-context';
 
 export default function HomeRoute() {
   const router = useRouter();
-  const { state, saveError, ready } = useProgress();
+  const { state, saveError, ready, customQuestions, questionSource, setQuestionSource } = useProgress();
 
   if (!ready) return null;
 
@@ -13,6 +13,9 @@ export default function HomeRoute() {
     <HomeScreen
       state={state}
       saveError={saveError}
+      customQuestions={customQuestions}
+      source={questionSource}
+      onChangeSource={setQuestionSource}
       onStart={(exam, domain) =>
         router.push({
           pathname: '/quiz',
@@ -26,6 +29,7 @@ export default function HomeRoute() {
         })
       }
       onOpenProgress={() => router.push('/progress')}
+      onOpenQuestions={() => router.push('/questions')}
     />
   );
 }
