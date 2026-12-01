@@ -41,6 +41,27 @@ export function correctLabels(question: Question): string {
   return question.correct.map((index) => question.choices[index]).join('; ');
 }
 
+/**
+ * Reorder choices for display. Correct indexes are remapped with the same
+ * permutation, so grading still matches the choice the learner picked.
+ * The source question is not changed.
+ */
+export function shuffleChoices(question: Question, random: () => number = Math.random): Question {
+  const order = shuffle(
+    question.choices.map((_, index) => index),
+    random,
+  );
+  const displayIndex = new Map(order.map((original, next) => [original, next]));
+  return {
+    ...question,
+    choices: order.map((index) => question.choices[index] ?? ''),
+    correct: question.correct
+      .map((index) => displayIndex.get(index))
+      .filter((index): index is number => index !== undefined)
+      .sort((left, right) => left - right),
+  };
+}
+
 export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
   const copy = [...items];
   for (let index = copy.length - 1; index > 0; index -= 1) {

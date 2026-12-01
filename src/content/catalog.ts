@@ -1,4 +1,4 @@
-import type { DomainId, ExamId } from './types';
+import type { DomainId, ExamId, Question } from './types';
 
 export interface ExamInfo {
   id: ExamId;
@@ -89,4 +89,11 @@ export function examTitle(exam: ExamId): string {
 
 export function domainName(domain: DomainId): string {
   return DOMAIN_CATALOG[domain].name;
+}
+
+/** The line above a prompt: topic or A+ domain, then the pack or the exam. */
+export function questionContext(question: Question): string {
+  const topic = question.topic ?? (question.domain ? domainName(question.domain) : 'Topic');
+  const scope = question.packTitle ?? (question.exam ? examTitle(question.exam) : null);
+  return scope ? `${topic} · ${scope}` : topic;
 }

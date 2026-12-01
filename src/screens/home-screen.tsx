@@ -23,6 +23,7 @@ export function HomeScreen({
   onRetry,
   onOpenProgress,
   onOpenQuestions,
+  onOpenPacks,
 }: {
   state: ProgressState;
   saveError?: string | null;
@@ -33,6 +34,7 @@ export function HomeScreen({
   onRetry: () => void;
   onOpenProgress: () => void;
   onOpenQuestions: () => void;
+  onOpenPacks: () => void;
 }) {
   const theme = useTheme();
   const [exam, setExam] = useState<ExamId | 'all'>('all');
@@ -63,7 +65,7 @@ export function HomeScreen({
           <Text style={{ color: theme.accent }}>A+</Text> Arcade
         </Text>
         <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 22 }}>
-          Short drills for CompTIA A+ Core 1 and Core 2. Progress stays on this device.
+          Short drills for CompTIA A+ Core 1 and Core 2, plus topic packs. Progress stays on this device.
         </Text>
       </View>
 
@@ -158,6 +160,7 @@ export function HomeScreen({
       {saveError ? <Text style={{ color: theme.danger }}>{saveError}</Text> : null}
 
       <Button label="My questions" variant="secondary" onPress={onOpenQuestions} />
+      <Button label="Topic packs" variant="secondary" onPress={onOpenPacks} />
       <Button label="View progress" variant="secondary" onPress={onOpenProgress} />
       <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>
         Unofficial study aid. Not affiliated with CompTIA. Dark mode is the default. A light device setting still switches the palette.

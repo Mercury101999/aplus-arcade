@@ -3,6 +3,7 @@ import { Modal, Text, View } from 'react-native';
 
 import { questionBank } from '@/content/bank';
 import type { CustomQuestion } from '@/content/custom-questions';
+import type { TopicPack } from '@/content/packs';
 import { ACCURACY_SOLID_PERCENT } from '@/game/constants';
 import { DOMAIN_CATALOG, examTitle } from '@/content/catalog';
 import { DOMAIN_IDS, EXAM_IDS } from '@/content/types';
@@ -24,11 +25,13 @@ import { Screen } from '@/components/screen';
 export function ProgressDashboard({
   state,
   customQuestions = [],
+  packs = [],
   onReset,
   onHome,
 }: {
   state: ProgressState;
   customQuestions?: readonly CustomQuestion[];
+  packs?: readonly TopicPack[];
   onReset: () => void;
   onHome: () => void;
 }) {
@@ -138,6 +141,29 @@ export function ProgressDashboard({
         })}
       </Card>
 
+      {packs.length > 0 ? (
+        <Card>
+          <Text accessibilityRole="header" style={{ color: theme.ink, fontSize: 20, fontWeight: '700' }}>
+            Topic packs
+          </Text>
+          <Text style={{ color: theme.muted }}>
+            Each pack keeps its own tally. Questions that use a free-form topic do not change the A+ domain
+            scores above.
+          </Text>
+          {packs.map((pack) => {
+            const tally = state.byPack[pack.slug] ?? { answered: 0, correct: 0 };
+            const value = percent(tally.correct, tally.answered);
+            return (
+              <Text key={pack.slug} style={{ color: theme.ink }}>
+                {pack.title}
+                {pack.example ? ' (example)' : ''}: {value === null ? 'Not started' : `${value}%`} ({tally.correct}{' '}
+                of {tally.answered}).
+              </Text>
+            );
+          })}
+        </Card>
+      ) : null}
+
       <Card>
         <Text accessibilityRole="header" style={{ color: theme.ink, fontSize: 20, fontWeight: '700' }}>
           Confidence calibration
@@ -200,8 +226,8 @@ export function ProgressDashboard({
           Reset
         </Text>
         <Text style={{ color: theme.muted }}>
-          Erase XP, the streak, the review queue, and badges stored on this device. The built-in bank and your
-          custom questions stay.
+          Erase XP, the streak, the review queue, and badges stored on this device. The built-in bank, topic
+          packs, and your custom questions stay.
         </Text>
         <Button label="Reset progress" variant="danger" onPress={() => setConfirming(true)} />
       </Card>

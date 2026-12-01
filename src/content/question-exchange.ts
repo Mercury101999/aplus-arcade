@@ -42,18 +42,6 @@ export interface ImportOptions {
   now?: () => number;
 }
 
-interface ParsedRow {
-  label: string;
-  domain: string;
-  prompt: string;
-  choices: string[];
-  correct: number[];
-  correctError?: string;
-  explanation: string;
-  tags: string[];
-  id?: string;
-}
-
 export function previewImport(text: string, options: ImportOptions = {}): ImportPreview {
   const trimmed = text.replace(/^\uFEFF/, '').trim();
   if (!trimmed) {
@@ -162,43 +150,57 @@ export function parseCsvTable(text: string): { rows: string[][]; error?: string 
   return { rows };
 }
 
-function previewCsv(text: string, options: ImportOptions): ImportPreview {
+export interface QuestionTableRow {
+  label: string;
+  domain: string;
+  prompt: string;
+  choices: string[];
+  correct: number[];
+  correctError?: string;
+  explanation: string;
+  tags: string[];
+  id?: string;
+}
+
+const HEADER_HELP =
+  'The first row should be the header: domain, prompt, choiceA, choiceB, choiceC, choiceD, correct, explanation, tags.';
+
+/** Parse a custom-question CSV into rows. Pack loading uses this same reader. */
+export function readQuestionTable(text: string): { rows: QuestionTableRow[]; error?: string } {
   const table = parseCsvTable(text);
-  if (table.error) return emptyPreview('csv', [{ label: 'File', messages: [table.error], kind: 'error' }]);
+  if (table.error) return { rows: [], error: table.error };
   const [header, ...data] = table.rows;
-  if (!header) {
-    return emptyPreview('csv', [
-      {
-        label: 'File',
-        messages: ['The first row should be the header: domain, prompt, choiceA, choiceB, choiceC, choiceD, correct, explanation, tags.'],
-        kind: 'error',
-      },
-    ]);
-  }
+  if (!header) return { rows: [], error: HEADER_HELP };
   const mapped = mapHeader(header);
-  if ('error' in mapped) return emptyPreview('csv', [{ label: 'File', messages: [mapped.error], kind: 'error' }]);
-  if (data.length === 0) {
-    return emptyPreview('csv', [{ label: 'File', messages: ['No data rows.'], kind: 'error' }]);
-  }
-  const rows: ParsedRow[] = data.map((cells, index) => {
-    const cell = (name: string) => {
-      const column = mapped.columns[name];
-      return column === undefined ? '' : (cells[column] ?? '');
-    };
-    const correct = readCorrect(cell('correct'), 4);
-    return {
-      label: `Row ${index + 2}`,
-      domain: cell('domain'),
-      prompt: cell('prompt'),
-      choices: [cell('choiceA'), cell('choiceB'), cell('choiceC'), cell('choiceD')],
-      correct: 'indexes' in correct ? correct.indexes : [],
-      correctError: 'error' in correct ? correct.error : undefined,
-      explanation: cell('explanation'),
-      tags: splitTags(cell('tags')),
-      id: cell('id') || undefined,
-    };
-  });
-  return finishPreview('csv', rows, options);
+  if ('error' in mapped) return { rows: [], error: mapped.error };
+  if (data.length === 0) return { rows: [], error: 'No data rows.' };
+  const rows = data.map((cells, index) => rowFromCells(cells, mapped.columns, `Row ${index + 2}`));
+  return { rows };
+}
+
+function previewCsv(text: string, options: ImportOptions): ImportPreview {
+  const table = readQuestionTable(text);
+  if (table.error) return emptyPreview('csv', [{ label: 'File', messages: [table.error], kind: 'error' }]);
+  return finishPreview('csv', table.rows, options);
+}
+
+function rowFromCells(cells: string[], columns: Record<string, number>, label: string): QuestionTableRow {
+  const cell = (name: string) => {
+    const column = columns[name];
+    return column === undefined ? '' : (cells[column] ?? '');
+  };
+  const correct = readCorrect(cell('correct'), 4);
+  return {
+    label,
+    domain: cell('domain'),
+    prompt: cell('prompt'),
+    choices: [cell('choiceA'), cell('choiceB'), cell('choiceC'), cell('choiceD')],
+    correct: 'indexes' in correct ? correct.indexes : [],
+    correctError: 'error' in correct ? correct.error : undefined,
+    explanation: cell('explanation'),
+    tags: splitTags(cell('tags')),
+    id: cell('id') || undefined,
+  };
 }
 
 function previewJson(text: string, options: ImportOptions): ImportPreview {
@@ -240,7 +242,7 @@ function jsonItems(value: unknown): unknown[] | null {
   return null;
 }
 
-function jsonRow(value: unknown, index: number): ParsedRow {
+function jsonRow(value: unknown, index: number): QuestionTableRow {
   const label = `Item ${index + 1}`;
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return {
@@ -284,7 +286,7 @@ function readChoices(record: Record<string, unknown>): string[] {
   return [];
 }
 
-function finishPreview(format: 'csv' | 'json', rows: ParsedRow[], options: ImportOptions): ImportPreview {
+function finishPreview(format: 'csv' | 'json', rows: QuestionTableRow[], options: ImportOptions): ImportPreview {
   const existing = options.existing ?? [];
   const keys = new Set(existing.map(questionKey));
   const taken = new Set<string>([
@@ -379,9 +381,7 @@ function mapHeader(header: string[]): { columns: Record<string, number> } | { er
     };
   }
   if (!header.some((cell) => cell.trim().toLowerCase().includes('prompt'))) {
-    return {
-      error: 'The first row should be the header: domain, prompt, choiceA, choiceB, choiceC, choiceD, correct, explanation, tags.',
-    };
+    return { error: HEADER_HELP };
   }
   return { columns };
 }

@@ -57,7 +57,9 @@ describe('save migration', () => {
     expect(save.progress.confidentMisses).toEqual(['net-04']);
     expect(save.customQuestions).toEqual([]);
     expect(save.questionSource).toBe('all');
+    expect(save.progress.byPack).toEqual({});
     expect(sanitizeProgress(legacy).version).toBe(1);
+    expect(sanitizeProgress(legacy).byPack).toEqual({});
   });
 
   it('prefers a version 2 save over an older version 1 blob', () => {

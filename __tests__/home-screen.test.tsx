@@ -21,6 +21,7 @@ describe('HomeScreen', () => {
     const onRetry = jest.fn();
     const onChangeSource = jest.fn();
     const onOpenQuestions = jest.fn();
+    const onOpenPacks = jest.fn();
     await renderApp(
       <HomeScreen
         state={emptyProgress()}
@@ -31,6 +32,7 @@ describe('HomeScreen', () => {
         onRetry={onRetry}
         onOpenProgress={jest.fn()}
         onOpenQuestions={onOpenQuestions}
+        onOpenPacks={onOpenPacks}
       />,
     );
     await press(screen.getByRole('radio', { name: 'Core 1 · 220-1101' }));
@@ -41,6 +43,8 @@ describe('HomeScreen', () => {
     expect(onChangeSource).toHaveBeenCalledWith('custom');
     await press(screen.getByRole('button', { name: 'My questions' }));
     expect(onOpenQuestions).toHaveBeenCalledTimes(1);
+    await press(screen.getByRole('button', { name: 'Topic packs' }));
+    expect(onOpenPacks).toHaveBeenCalledTimes(1);
 
     const retry = screen.getByRole('button', { name: 'Retry missed' });
     expect(retry.props.accessibilityState.disabled).toBe(true);
@@ -60,6 +64,7 @@ describe('HomeScreen', () => {
         onRetry={onRetry}
         onOpenProgress={jest.fn()}
         onOpenQuestions={jest.fn()}
+        onOpenPacks={jest.fn()}
       />,
     );
     await press(screen.getByRole('button', { name: 'Retry missed (2)' }));

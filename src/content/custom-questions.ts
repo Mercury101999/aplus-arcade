@@ -1,5 +1,5 @@
 import { DOMAIN_CATALOG } from './catalog';
-import { DOMAIN_IDS, type DomainId, type Question } from './types';
+import { DOMAIN_IDS, type DomainId, type ExamId, type Question } from './types';
 
 /** Prefix reserved for questions Jack writes. Built-in ids never use it. */
 export const CUSTOM_ID_PREFIX = 'custom-';
@@ -17,6 +17,8 @@ const MAX_TAG = 32;
 export type QuestionSource = 'all' | 'builtin' | 'custom';
 
 export interface CustomQuestion extends Question {
+  exam: ExamId;
+  domain: DomainId;
   tags: string[];
 }
 
@@ -85,20 +87,27 @@ export function splitTags(value: string): string[] {
   return value.split(/[;,]/);
 }
 
-function tidy(value: string): string {
+export function tidy(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
 
-export function validateCustomQuestion(input: CustomQuestionInput): {
-  errors: string[];
-  question: CustomQuestion | null;
-} {
-  const errors: string[] = [];
-  const domain = resolveDomain(input.domain);
-  if (!domain) {
-    errors.push(input.domain.trim() ? `Unknown domain "${tidy(input.domain)}".` : 'Choose a domain.');
-  }
+export interface QuestionContent {
+  prompt: string;
+  choices: string[];
+  correct: number[];
+  explanation: string;
+  tags: string[];
+}
 
+/** Shared prompt, choice, answer, and explanation checks used by My questions and topic packs. */
+export function validateQuestionContent(input: {
+  prompt: string;
+  choices: readonly string[];
+  correct: readonly number[];
+  explanation: string;
+  tags?: readonly string[];
+}): { errors: string[]; content: QuestionContent | null } {
+  const errors: string[] = [];
   const prompt = tidy(input.prompt);
   if (!prompt) errors.push('Enter a prompt.');
   else if (prompt.length > MAX_PROMPT) errors.push('Prompt is too long.');
@@ -134,7 +143,26 @@ export function validateCustomQuestion(input: CustomQuestionInput): {
   const parsedTags = normalizeTags(input.tags ?? []);
   if (parsedTags.error) errors.push(parsedTags.error);
 
-  if (errors.length > 0 || !domain) return { errors, question: null };
+  if (errors.length > 0) return { errors, content: null };
+  return {
+    errors: [],
+    content: { prompt, choices, correct, explanation, tags: parsedTags.tags },
+  };
+}
+
+export function validateCustomQuestion(input: CustomQuestionInput): {
+  errors: string[];
+  question: CustomQuestion | null;
+} {
+  const errors: string[] = [];
+  const domain = resolveDomain(input.domain);
+  if (!domain) {
+    errors.push(input.domain.trim() ? `Unknown domain "${tidy(input.domain)}".` : 'Choose a domain.');
+  }
+
+  const content = validateQuestionContent(input);
+  errors.push(...content.errors);
+  if (errors.length > 0 || !domain || !content.content) return { errors, question: null };
 
   return {
     errors: [],
@@ -142,11 +170,11 @@ export function validateCustomQuestion(input: CustomQuestionInput): {
       id: input.id?.trim().toLowerCase() ?? '',
       exam: DOMAIN_CATALOG[domain].exam,
       domain,
-      prompt,
-      choices,
-      correct,
-      explanation,
-      tags: parsedTags.tags,
+      prompt: content.content.prompt,
+      choices: content.content.choices,
+      correct: content.content.correct,
+      explanation: content.content.explanation,
+      tags: content.content.tags,
     },
   };
 }

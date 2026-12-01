@@ -1,0 +1,8 @@
+{
+  "title": "Example pack",
+  "category": "Example",
+  "description": "A sample folder that shows the topic-pack shape. These questions are placeholders, not study material.",
+  "date": "2026-12-01",
+  "topics": ["Sample"],
+  "example": true
+}

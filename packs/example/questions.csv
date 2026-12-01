@@ -1,0 +1,4 @@
+domain,prompt,choiceA,choiceB,choiceC,choiceD,correct,explanation,tags,id
+Sample,Example only: which choice is the sample answer for this row?,The sample answer,A distractor,Another distractor,A third distractor,A,This row is sample content for the topic-pack pipeline. It is not an exam item. The right choice is the one that says it is the sample answer.,example,pack-example-01
+Sample,Example only: which label marks the sample topic answer?,North,East,The sample answer,West,C,This row uses the pack topic Sample instead of an A+ domain. The right choice is the one that says it is the sample answer.,example,pack-example-02
+Sample,Example only: which two labels are sample answers? Select all that apply.,First sample answer,Not this one,Also not this one,Second sample answer,A;D,Select the two choices that say they are sample answers. Name the answer text in the explanation. The app shuffles the choices on screen.,example,pack-example-03

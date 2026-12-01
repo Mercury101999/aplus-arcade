@@ -22,15 +22,19 @@ export function validateBank(questions: readonly Question[]): string[] {
       ids.add(question.id);
     }
 
-    if (!EXAM_IDS.includes(question.exam)) {
+    if (question.topic || question.packId) {
+      errors.push(`${where}: built-in questions cannot belong to a topic pack.`);
+    }
+
+    if (!question.exam || !EXAM_IDS.includes(question.exam)) {
       errors.push(`${where}: invalid exam.`);
     }
 
-    if (!DOMAIN_IDS.includes(question.domain)) {
+    if (!question.domain || !DOMAIN_IDS.includes(question.domain)) {
       errors.push(`${where}: invalid domain.`);
     } else {
       counts[question.domain] += 1;
-      if (DOMAIN_CATALOG[question.domain].exam !== question.exam) {
+      if (!question.exam || DOMAIN_CATALOG[question.domain].exam !== question.exam) {
         errors.push(`${where}: exam does not match its domain.`);
       }
     }
