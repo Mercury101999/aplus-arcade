@@ -1,0 +1,7 @@
+{
+  "title": "Account lockouts, password resets and MFA",
+  "category": "IT Career",
+  "description": "CompTIA A+ Core 2 (220-1202) Security: verify identity before a reset, unlock in ADUC, Group Policy lockout settings, stale cached credentials, Event IDs 4740 and 4625, Entra SSPR and smart lockout, and MFA factor categories.",
+  "date": "2026-12-05",
+  "topics": ["Account Lockouts", "Password Resets", "MFA"]
+}
