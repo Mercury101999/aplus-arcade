@@ -1,0 +1,7 @@
+{
+  "title": "Enterprise server hardware troubleshooting",
+  "category": "IT Career",
+  "description": "BMC and SEL logs, ECC and RDIMMs, RAID levels and rebuilds, redundant PSUs, and confirming a failed drive slot before a hot-swap.",
+  "date": "2026-12-08",
+  "topics": ["Server Hardware", "RAID", "BMC"]
+}
